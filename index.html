@@ -48,6 +48,20 @@ table{width:100%;border-collapse:collapse;margin-top:12px;min-width:620px}td,th{
 .registration-notice{margin:14px 0 4px;padding:14px 16px;border-radius:13px;border:1px solid #2e9b68;background:linear-gradient(135deg,#123e32,#0c302a);color:#c9ffe2;font-weight:800;text-align:center;box-shadow:0 7px 20px rgba(0,0,0,.18);line-height:1.9}
 .registration-notice.error{border-color:#a84450;background:linear-gradient(135deg,#4a2029,#351923);color:#ffd8dc}
 .registration-notice:not(.hidden){display:block;animation:regNoticeIn .28s ease-out}
+/* Navy + orange payment card (approved design 1) */
+.payment-confirmation{margin:14px 0 4px;padding:18px;border:1px solid #e78a19;border-radius:18px;background:linear-gradient(145deg,#09294b 0%,#061a32 72%,#0b2746 100%);color:#eef6ff;text-align:right;box-shadow:0 12px 28px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.07);line-height:1.9;overflow:hidden;position:relative}
+.payment-confirmation:after{content:"⚽";position:absolute;left:12px;bottom:-24px;font-size:92px;opacity:.055;pointer-events:none}
+.payment-success{font-size:15px;font-weight:900;color:#fff;margin-bottom:5px}
+.payment-subtitle{font-size:12px;color:#c5d6e8;margin-bottom:15px}
+.payment-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;margin-bottom:12px;border-bottom:2px solid #f47b16;color:#ffb15e;font-weight:900;font-size:16px}
+.payment-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(133,171,207,.28)}
+.payment-row:last-of-type{border-bottom:0}.payment-label{font-size:12px;color:#b9cce0}.payment-value{font-size:15px;font-weight:900;color:#fff}
+.payment-amount{display:inline-block;padding:5px 12px;border-radius:9px;background:linear-gradient(135deg,#ff9b22,#e65e08);color:#fff;font-size:15px;font-weight:900;white-space:nowrap}
+.payment-card-number{direction:ltr;unicode-bidi:embed;letter-spacing:1px;font-size:17px}
+.payment-copy{margin-top:12px;position:relative;z-index:1}
+.payment-copy button{padding:9px 16px}
+.payment-reminder{margin-top:13px;padding:10px 12px;border:1px solid rgba(255,148,48,.35);border-radius:11px;background:rgba(2,15,29,.48);color:#ffcf9c;font-size:12px;font-weight:700}
+@media(max-width:520px){.payment-confirmation{padding:14px}.payment-row{align-items:flex-start;flex-direction:column;gap:3px}.payment-card-number{font-size:16px}}
 .validation-hint:not(.hidden){
   display:flex;align-items:center;gap:9px;width:fit-content;max-width:100%;
   box-sizing:border-box;margin:0 0 9px;padding:8px 12px;
@@ -675,16 +689,16 @@ el("reg").onsubmit=async e=>{
   const paymentCardReady=/^\\d{16}$/.test(PAYMENT_CARD_NUMBER.replace(/\\s/g,""));
   const paymentBox=el("reg-notice");
   paymentBox.innerHTML=
-    '<div style="font-size:16px;margin-bottom:8px">✓ درخواست ثبت‌نام شما ثبت شد.</div>'+
-    '<div>نام شما پس از تأیید پرداخت توسط مدیر در فهرست بازیکنان نمایش داده می‌شود.</div>'+
-    '<div style="margin-top:12px;padding:13px;border:1px solid rgba(255,173,98,.38);border-radius:12px;background:rgba(3,16,31,.32)">'+
-      '<div style="font-weight:900;color:#ffbd82;margin-bottom:7px">💳 اطلاعات واریز</div>'+
-      '<div>مبلغ قابل پرداخت: <strong>'+toman(paymentAmount)+'</strong></div>'+
-      '<div>شماره کارت: <strong dir="ltr">'+esc(PAYMENT_CARD_NUMBER)+'</strong></div>'+
-      '<div>به نام: <strong>'+esc(PAYMENT_ACCOUNT_NAME)+'</strong></div>'+
-      (paymentCardReady?'<div style="margin-top:9px"><button type="button" class="alt" id="copy-payment-card">کپی شماره کارت</button></div>':'<div class="muted" style="margin-top:7px">اطلاعات کارت هنوز توسط مدیر تنظیم نشده است.</div>')+
-    '</div>'+
-    '<div style="margin-top:9px;font-size:12px;color:#ffd2a6">پس از واریز، منتظر تأیید مدیر بمانید.</div>';
+    '<div class="payment-confirmation">'+
+      '<div class="payment-success">✓ درخواست ثبت‌نام شما ثبت شد.</div>'+
+      '<div class="payment-subtitle">نام شما پس از تأیید پرداخت توسط مدیر در فهرست بازیکنان نمایش داده می‌شود.</div>'+
+      '<div class="payment-heading"><span>💳 اطلاعات واریز</span><span aria-hidden="true">●</span></div>'+
+      '<div class="payment-row"><span class="payment-label">مبلغ قابل پرداخت</span><strong class="payment-amount">'+toman(paymentAmount)+'</strong></div>'+
+      '<div class="payment-row"><span class="payment-label">شماره کارت</span><strong class="payment-value payment-card-number" dir="ltr">'+esc(PAYMENT_CARD_NUMBER)+'</strong></div>'+
+      '<div class="payment-row"><span class="payment-label">به نام</span><strong class="payment-value">'+esc(PAYMENT_ACCOUNT_NAME)+'</strong></div>'+
+      (paymentCardReady?'<div class="payment-copy"><button type="button" class="alt" id="copy-payment-card">کپی شماره کارت</button></div>':'')+
+      '<div class="payment-reminder">پس از واریز، منتظر تأیید مدیر بمانید.</div>'+
+    '</div>';
   paymentBox.className="registration-notice";
   const copyCardButton=el("copy-payment-card");
   if(copyCardButton)copyCardButton.onclick=async()=>{
