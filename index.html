@@ -400,7 +400,7 @@ img,svg,video,canvas{max-width:100%;height:auto}
 <div class="field">نام و نام خانوادگی<small id="player-name-error" class="muted validation-hint hidden" role="alert">فقط حروف فارسی و انگلیسی و فاصله مجاز است.</small><input name="player_name" id="player-name" type="text" required maxlength="100" autocomplete="name" aria-describedby="player-name-error"></div>
 <div class="field">شماره تماس<small id="player-phone-error" class="muted validation-hint hidden" role="alert">شماره تماس فقط باید شامل عدد باشد.</small><input name="phone" id="player-phone" type="tel" required maxlength="30" inputmode="numeric" autocomplete="tel" aria-describedby="player-phone-error"></div>
 <div class="field">انتخاب سانس<select id="session-select" name="session_id" required><option value="">انتخاب سانس</option></select></div>
-</div><button type="submit">ثبت‌نام</button><div id="reg-notice" class="hidden registration-notice" role="status" aria-live="polite"></div><p class="muted">ثبت‌نام فوری است؛ تأیید پرداخت توسط مدیر انجام می‌شود.</p></form></div>
+</div><button type="submit">ثبت‌نام</button><div id="reg-notice" class="hidden registration-notice" role="status" aria-live="polite"></div><p class="muted">پس از ثبت درخواست، اطلاعات واریز نمایش داده می‌شود؛ نام شما فقط پس از تأیید پرداخت مدیر در فهرست بازیکنان قرار می‌گیرد.</p></form></div>
 <div class="card reviews-card" id="reviews-section">
   <h2>ارتباط و ثبت نظرات</h2>
   <p class="muted">نظر و پیشنهادت رو با ما به اشتراک بگذار..</p>
@@ -514,6 +514,9 @@ img,svg,video,canvas{max-width:100%;height:auto}
 <script>
 const SUPABASE_URL="https://exruesqxsnrrjssrzqin.supabase.co";
 const SUPABASE_KEY="sb_publishable_pMEubiQyZ9lLH8FWvT-U4A_QrG4pA0m";
+// اطلاعات کارت مدیر را پس از دریافت، در این دو مقدار وارد می‌کنیم.
+const PAYMENT_CARD_NUMBER="6219861965947434";
+const PAYMENT_ACCOUNT_NAME="فردین کریمی";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const el=id=>document.getElementById(id);
 let rows=[];
@@ -667,7 +670,27 @@ el("reg").onsubmit=async e=>{
   e.target.reset();
   [playerNameInput,playerPhoneInput].forEach(input=>{input.classList.remove("invalid-field");input.setAttribute("aria-invalid","false")});
   playerNameError.classList.add("hidden");playerPhoneError.classList.add("hidden");
-  regMsg("✓ ثبت‌نام با موفقیت انجام شد. پرداخت پس از بررسی مدیر تأیید می‌شود.");
+  const selectedSession=rows.find(session=>session.id===f.get("session_id"));
+  const paymentAmount=selectedSession?Number(selectedSession.fee||0):0;
+  const paymentCardReady=/^\\d{16}$/.test(PAYMENT_CARD_NUMBER.replace(/\\s/g,""));
+  const paymentBox=el("reg-notice");
+  paymentBox.innerHTML=
+    '<div style="font-size:16px;margin-bottom:8px">✓ درخواست ثبت‌نام شما ثبت شد.</div>'+
+    '<div>نام شما پس از تأیید پرداخت توسط مدیر در فهرست بازیکنان نمایش داده می‌شود.</div>'+
+    '<div style="margin-top:12px;padding:13px;border:1px solid rgba(255,173,98,.38);border-radius:12px;background:rgba(3,16,31,.32)">'+
+      '<div style="font-weight:900;color:#ffbd82;margin-bottom:7px">💳 اطلاعات واریز</div>'+
+      '<div>مبلغ قابل پرداخت: <strong>'+toman(paymentAmount)+'</strong></div>'+
+      '<div>شماره کارت: <strong dir="ltr">'+esc(PAYMENT_CARD_NUMBER)+'</strong></div>'+
+      '<div>به نام: <strong>'+esc(PAYMENT_ACCOUNT_NAME)+'</strong></div>'+
+      (paymentCardReady?'<div style="margin-top:9px"><button type="button" class="alt" id="copy-payment-card">کپی شماره کارت</button></div>':'<div class="muted" style="margin-top:7px">اطلاعات کارت هنوز توسط مدیر تنظیم نشده است.</div>')+
+    '</div>'+
+    '<div style="margin-top:9px;font-size:12px;color:#ffd2a6">پس از واریز، منتظر تأیید مدیر بمانید.</div>';
+  paymentBox.className="registration-notice";
+  const copyCardButton=el("copy-payment-card");
+  if(copyCardButton)copyCardButton.onclick=async()=>{
+    try{await navigator.clipboard.writeText(PAYMENT_CARD_NUMBER.replace(/\\s/g,""));copyCardButton.textContent="شماره کارت کپی شد";}
+    catch(_){copyCardButton.textContent="امکان کپی خودکار نیست";}
+  };
   await loadSessions();
 };
 // ارسال نظر عمومی؛ خواندن نظرات فقط در پنل مدیر انجام می‌شود.
@@ -773,7 +796,7 @@ out='<div class="admin-summary"><div class="admin-stat"><strong>'+((sessions||[]
 for(const item of all){const s=item.s,r=item.r,re=item.re;
 out+='<div class="session admin-session '+(s.is_open?'':'closed')+'"><div class="row"><b class="session-title">'+esc(s.title)+'</b><span class="admin-status '+(s.is_open?'':'closed')+'">'+(s.is_open?'● ثبت‌نام باز':'● ثبت‌نام بسته')+'</span></div><div class="session-details"><span>📅 '+dateFa(s.session_date)+'</span><span>🕒 '+esc(String(s.start_time).slice(0,5))+'</span><span>👥 '+r.length.toLocaleString("fa-IR")+' از '+Number(s.capacity||12).toLocaleString("fa-IR")+' نفر</span><span>💳 '+toman(s.fee)+'</span></div><div class="actions">'+((s.is_open||s.is_manually_closed)?'<button class="alt" data-open="'+s.id+'" data-val="'+s.is_open+'">'+(s.is_open?'بستن ثبت‌نام':'بازکردن ثبت‌نام')+'</button>':'')+(s.is_open?'':'<button class="danger" data-delete-session="'+s.id+'" data-title="'+esc(s.title)+'">حذف سانس</button>')+'</div><div class="grid"><div class="field">ظرفیت فعلی ویرایش ظرفیت<input type="number" min="'+r.length+'" step="1" value="'+Number(s.capacity||12)+'" data-capacity-input="'+s.id+'"><small class="muted">حداقل ظرفیت مجاز: '+r.length.toLocaleString("fa-IR")+' نفر ثبت‌نام‌شده</small></div><div class="field" style="align-self:end"><button type="button" data-save-capacity="'+s.id+'">ذخیره ظرفیت جدید</button></div>'+(s.is_open?'<div class="field">قیمت جدید سانس (تومان)<input type="number" min="0" step="1000" value="'+Number(s.fee||0)+'" data-fee-input="'+s.id+'"><small class="muted">قیمت نمایش‌داده‌شده به بازیکنان</small></div><div class="field" style="align-self:end"><button type="button" data-save-fee="'+s.id+'">ذخیره قیمت جدید</button></div>':'')+'</div>';
 if(re)out+='<p class="red">'+esc(re.message)+'</p>';
-else if(r.length)out+='<h3>فهرست بازیکنان · '+r.length.toLocaleString("fa-IR")+' نفر</h3><div class="tablewrap"><table><tr><th>نام</th><th>تماس</th><th>مبلغ</th><th>پرداخت</th><th>عملیات</th></tr>'+r.map(x=>'<tr><td>'+esc(x.player_name)+'</td><td>'+esc(x.phone)+'</td><td>'+toman(x.amount)+'</td><td class="'+(x.paid?'pill':'red')+'">'+(x.paid?'پرداخت‌شده':'پرداخت‌نشده')+'</td><td><button data-paid="'+x.id+'" data-val="'+x.paid+'">'+(x.paid?'لغو تأیید':'تأیید پرداخت')+'</button> <button class="danger" data-delete-player="'+x.id+'" data-player="'+esc(x.player_name)+'" data-session="'+esc(s.title)+'">حذف بازیکن</button></td></tr>').join('')+'</table></div>';
+else if(r.length)out+='<h3>فهرست درخواست‌ها و وضعیت پرداخت · '+r.length.toLocaleString("fa-IR")+' نفر</h3><div class="tablewrap"><table><tr><th>نام</th><th>تماس</th><th>مبلغ</th><th>پرداخت</th><th>عملیات</th></tr>'+r.map(x=>'<tr><td>'+esc(x.player_name)+'</td><td>'+esc(x.phone)+'</td><td>'+toman(x.amount)+'</td><td class="'+(x.paid?'pill':'red')+'">'+(x.paid?'پرداخت‌شده':'پرداخت‌نشده')+'</td><td><button data-paid="'+x.id+'" data-val="'+x.paid+'">'+(x.paid?'لغو تأیید':'تأیید پرداخت')+'</button> <button class="danger" data-delete-player="'+x.id+'" data-player="'+esc(x.player_name)+'" data-session="'+esc(s.title)+'">حذف بازیکن</button></td></tr>').join('')+'</table></div>';
 else out+='<p class="muted">هنوز بازیکنی برای این سانس ثبت‌نام نکرده است.</p>';
 out+='</div>';
 }
