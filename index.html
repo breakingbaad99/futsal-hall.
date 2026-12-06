@@ -700,6 +700,8 @@ el("reg").onsubmit=async e=>{
       '<div class="payment-reminder">پس از واریز، منتظر تأیید مدیر بمانید.</div>'+
     '</div>';
   paymentBox.className="registration-notice";
+  // پس از ثبت موفق، باکس اطلاعات واریز به‌آرامی در دید کاربر قرار می‌گیرد.
+  paymentBox.scrollIntoView({behavior:"smooth",block:"center"});
   const copyCardButton=el("copy-payment-card");
   if(copyCardButton)copyCardButton.onclick=async()=>{
     try{await navigator.clipboard.writeText(PAYMENT_CARD_NUMBER.replace(/\\s/g,""));copyCardButton.textContent="شماره کارت کپی شد";}
